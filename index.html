@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student To-Do CRUD – Django Forms Full Code</title>
+
+<style>
+
+body{
+    font-family:Arial, Helvetica, sans-serif;
+    margin:0;
+    background:#f2f4f8;
+}
+
+/* Header */
+.header{
+    background:#4a90e2;
+    color:white;
+    padding:20px;
+    text-align:center;
+    font-size:28px;
+    font-weight:bold;
+}
+
+/* Container */
+.container{
+    width:95%;
+    margin:20px auto;
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+
+/* Section */
+.section{
+    margin-bottom:30px;
+}
+
+.section h2{
+    background:#4a90e2;
+    color:white;
+    padding:10px;
+    border-radius:6px;
+}
+
+/* Code Box */
+.code{
+    background:#272822;
+    color:#f8f8f2;
+    padding:15px;
+    border-radius:8px;
+    overflow-x:auto;
+    white-space:pre-wrap;
+}
+
+/* Footer */
+.footer{
+    background:#4a90e2;
+    color:white;
+    text-align:center;
+    padding:15px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="header">
+Student To-Do CRUD – Django Forms Full Project Code
+</div>
+
+<div class="container">
+
+<!-- STEP 1 -->
+<div class="section">
+<h2>Step 1 – Install & Create Project</h2>
+<div class="code">
+pip install django
+
+django-admin startproject studenttodo
+cd studenttodo
+python manage.py startapp todo
+</div>
+</div>
+
+<!-- MODEL -->
+<div class="section">
+<h2>models.py</h2>
+<div class="code">
+from django.db import models
+
+class Task(models.Model):
+
+    student_name = models.CharField(max_length=100)
+    student_roll = models.CharField(max_length=20)
+    department = models.CharField(max_length=100)
+
+    title = models.CharField(max_length=200)
+    description = models.TextField()
+    due_date = models.DateField()
+
+    completed = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.student_name + " - " + self.title
+</div>
+</div>
+
+<!-- FORMS -->
+<div class="section">
+<h2>forms.py</h2>
+<div class="code">
+from django.forms import ModelForm
+from .models import Task
+
+class TaskForm(ModelForm):
+
+    class Meta:
+        model = Task
+        fields = "__all__"
+</div>
+</div>
+
+<!-- MIGRATION -->
+<div class="section">
+<h2>Migration</h2>
+<div class="code">
+python manage.py makemigrations
+python manage.py migrate
+</div>
+</div>
+
+<!-- VIEWS -->
+<div class="section">
+<h2>views.py (CRUD using Forms)</h2>
+<div class="code">
+from django.shortcuts import render, redirect, get_object_or_404
+from .models import Task
+from .forms import TaskForm
+
+
+# READ + CREATE
+def home(request):
+
+    form = TaskForm()
+
+    if request.method == "POST":
+        form = TaskForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect("/")
+
+    tasks = Task.objects.all()
+
+    return render(request,"student_todo.html",
+                  {"form":form,"tasks":tasks})
+
+
+# UPDATE
+def update_task(request,id):
+
+    task = get_object_or_404(Task,id=id)
+    form = TaskForm(instance=task)
+
+    if request.method == "POST":
+        form = TaskForm(request.POST,instance=task)
+        if form.is_valid():
+            form.save()
+            return redirect("/")
+
+    return render(request,"update.html",{"form":form})
+
+
+# DELETE
+def delete_task(request,id):
+
+    task = get_object_or_404(Task,id=id)
+    task.delete()
+    return redirect("/")
+</div>
+</div>
+
+<!-- URLS -->
+<div class="section">
+<h2>todo/urls.py</h2>
+<div class="code">
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path("",views.home),
+    path("update/&lt;int:id&gt;/",views.update_task),
+    path("delete/&lt;int:id&gt;/",views.delete_task),
+]
+</div>
+</div>
+
+<!-- PROJECT URL -->
+<div class="section">
+<h2>studenttodo/urls.py</h2>
+<div class="code">
+from django.contrib import admin
+from django.urls import path,include
+
+urlpatterns = [
+    path('admin/',admin.site.urls),
+    path('',include('todo.urls')),
+]
+</div>
+</div>
+
+<!-- MAIN HTML -->
+<div class="section">
+<h2>student_todo.html</h2>
+<div class="code">
+&lt;form method="POST"&gt;
+{% csrf_token %}
+{{ form.as_p }}
+&lt;button&gt;Add Task&lt;/button&gt;
+&lt;/form&gt;
+
+&lt;table border="1"&gt;
+
+&lt;tr&gt;
+&lt;th&gt;Name&lt;/th&gt;
+&lt;th&gt;Roll&lt;/th&gt;
+&lt;th&gt;Task&lt;/th&gt;
+&lt;th&gt;Status&lt;/th&gt;
+&lt;th&gt;Action&lt;/th&gt;
+&lt;/tr&gt;
+
+{% for task in tasks %}
+&lt;tr&gt;
+&lt;td&gt;{{task.student_name}}&lt;/td&gt;
+&lt;td&gt;{{task.student_roll}}&lt;/td&gt;
+&lt;td&gt;{{task.title}}&lt;/td&gt;
+&lt;td&gt;{{task.completed}}&lt;/td&gt;
+
+&lt;td&gt;
+&lt;a href="/update/{{task.id}}"&gt;Edit&lt;/a&gt;
+&lt;a href="/delete/{{task.id}}"&gt;Delete&lt;/a&gt;
+&lt;/td&gt;
+
+&lt;/tr&gt;
+{% endfor %}
+
+&lt;/table&gt;
+</div>
+</div>
+
+<!-- UPDATE HTML -->
+<div class="section">
+<h2>update.html</h2>
+<div class="code">
+&lt;form method="POST"&gt;
+{% csrf_token %}
+{{ form.as_p }}
+&lt;button&gt;Update&lt;/button&gt;
+&lt;/form&gt;
+</div>
+</div>
+
+<!-- STRUCTURE -->
+<div class="section">
+<h2>Project Structure</h2>
+<div class="code">
+studenttodo/
+│
+├── todo/
+│   ├── models.py
+│   ├── forms.py
+│   ├── views.py
+│   ├── urls.py
+│   ├── admin.py
+│   └── templates/
+│        ├── student_todo.html
+│        └── update.html
+│
+└── manage.py
+</div>
+</div>
+
+</div>
+
+<div class="footer">
+Django Student To-Do CRUD – Forms Based Project
+</div>
+
+</body>
+</html>
